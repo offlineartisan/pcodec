@@ -1,0 +1,1043 @@
+{
+  "codec": "pcodec",
+  "core_crate": "pco",
+  "core_crate_version": "1.1.0",
+  "upstream_commit": "7387c94a57d17b2e712ffc7c01a51d1d8c91e05e",
+  "upstream_path": "dsp_flow/pcodec/upstream/pco",
+  "contract": {
+    "regime": "A",
+    "description": "Exact bit-for-bit lossless round-trip (to_bits() equality for IEEE-754 floats including -0.0, subnormals, +/-inf, NaN payloads; exact == for integers)",
+    "max_bit_error": 0,
+    "max_ulp_error": 0,
+    "byte_order": "little-endian"
+  },
+  "apis_frozen": [
+    "pco::standalone::simple_compress",
+    "pco::standalone::simple_decompress",
+    "pco::standalone::simple_decompress_into",
+    "pco::standalone::FileDecompressor::new",
+    "pco::ChunkConfig",
+    "pco::ModeSpec",
+    "pco::DeltaSpec",
+    "pco::PagingSpec"
+  ],
+  "binary_layouts": {
+    "inputs": "Raw packed little-endian native elements (i32=4B, i64=8B, f32=4B IEEE-754, f64=8B IEEE-754), no header",
+    "golden_compressed": "Standard Pco standalone .pco wire format bytes as emitted by pco::standalone::simple_compress",
+    "golden_decompressed": "Raw packed little-endian native elements matching inputs/*.bin byte-for-byte"
+  },
+  "inputs": [
+    {
+      "id": "i32_timestamps_jitter_16384",
+      "file": "inputs/i32_timestamps_jitter_16384.bin",
+      "dtype": "i32",
+      "elem_bytes": 4,
+      "count": 16384,
+      "raw_bytes": 65536,
+      "sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "description": "Monotonic i32 timestamps starting at 1_700_000_000 (+100 step) with jitter in [-15,15] and bursts in [-200,200]",
+      "generator": "SplitMix64(0x50434F5F54530001)"
+    },
+    {
+      "id": "i64_telemetry_counters_16384",
+      "file": "inputs/i64_telemetry_counters_16384.bin",
+      "dtype": "i64",
+      "elem_bytes": 8,
+      "count": 16384,
+      "raw_bytes": 131072,
+      "sha256": "ae0ecd0fe1067d181385f14e926eaf597c9ad8bdf4dfe67f85e29904897451df",
+      "description": "Monotonic i64 telemetry counters starting at 10_000_000_000 with baseline and bursty positive increments",
+      "generator": "SplitMix64(0x50434F5F434E0002)"
+    },
+    {
+      "id": "f32_sensor_sine_noise_16384",
+      "file": "inputs/f32_sensor_sine_noise_16384.bin",
+      "dtype": "f32",
+      "elem_bytes": 4,
+      "count": 16384,
+      "raw_bytes": 65536,
+      "sha256": "fed100652f4ea54b18b3ba7894f81cb824d6d6afce9ac7a8796306a880221918",
+      "description": "f32 two-tone sine sensor signal (23.5 + 10*sin + 2.5*sin) plus triangular noise",
+      "generator": "SplitMix64(0x50434F5F53490003)"
+    },
+    {
+      "id": "f64_scientific_timeseries_16384",
+      "file": "inputs/f64_scientific_timeseries_16384.bin",
+      "dtype": "f64",
+      "elem_bytes": 8,
+      "count": 16384,
+      "raw_bytes": 131072,
+      "sha256": "85e521d2d51428f6520ce743ed5298eb4b3e4c5082cf416ff01a7f67fc602d25",
+      "description": "f64 scientific time series: linear drift + damped oscillation + ripple + 1e-5 perturbation",
+      "generator": "SplitMix64(0x50434F5F53430004)"
+    },
+    {
+      "id": "i32_all_zeros_4096",
+      "file": "inputs/i32_all_zeros_4096.bin",
+      "dtype": "i32",
+      "elem_bytes": 4,
+      "count": 4096,
+      "raw_bytes": 16384,
+      "sha256": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe",
+      "description": "Edge case: 4,096 all-zero i32 values",
+      "generator": "constant 0i32"
+    },
+    {
+      "id": "f64_constant_nonzero_4096",
+      "file": "inputs/f64_constant_nonzero_4096.bin",
+      "dtype": "f64",
+      "elem_bytes": 8,
+      "count": 4096,
+      "raw_bytes": 32768,
+      "sha256": "1c71212d3b6234a67e0d424a179f77b56dcdc00b4f66292af5528f093d0f164d",
+      "description": "Edge case: 4,096 constant non-zero f64 values (42.125)",
+      "generator": "constant 42.125f64"
+    },
+    {
+      "id": "i32_extremes_4096",
+      "file": "inputs/i32_extremes_4096.bin",
+      "dtype": "i32",
+      "elem_bytes": 4,
+      "count": 4096,
+      "raw_bytes": 16384,
+      "sha256": "543c145c0bcd1a1422fbba9f6631211757ef0bf52835cdea2fd2c8fe5878386f",
+      "description": "Edge case: i32::MIN, i32::MAX, +/-1, +/-0x40000000, full-range PRNG i32 values",
+      "generator": "SplitMix64(0x50434F5F45580007)"
+    },
+    {
+      "id": "f64_specials_4096",
+      "file": "inputs/f64_specials_4096.bin",
+      "dtype": "f64",
+      "elem_bytes": 8,
+      "count": 4096,
+      "raw_bytes": 32768,
+      "sha256": "2c50e32335d00fccfa7bc71bf270c45804372d22880dced748b7191363582c18",
+      "description": "Edge case: IEEE-754 +0.0, -0.0, subnormals, MIN_POSITIVE, MIN, MAX, +/-inf, quiet/signaling/payloaded NaNs",
+      "generator": "SplitMix64(0x50434F5F53500008)"
+    },
+    {
+      "id": "f32_long_stream_65536",
+      "file": "inputs/f32_long_stream_65536.bin",
+      "dtype": "f32",
+      "elem_bytes": 4,
+      "count": 65536,
+      "raw_bytes": 262144,
+      "sha256": "4c256e1e49a5029552ade36f39087e2382931b543d0ceb88ae563cf55c94749b",
+      "description": "Edge case: 65,536-value multi-regime f32 long stream (256 full batches)",
+      "generator": "SplitMix64(0x50434F5F4C460009)"
+    },
+    {
+      "id": "i32_long_stream_65536",
+      "file": "inputs/i32_long_stream_65536.bin",
+      "dtype": "i32",
+      "elem_bytes": 4,
+      "count": 65536,
+      "raw_bytes": 262144,
+      "sha256": "13c96ac910ac125f561522f5d56d51ffa20e0992a981aad47adffa43dc068288",
+      "description": "Edge case: 65,536-value multi-regime i32 long stream (256 full batches)",
+      "generator": "SplitMix64(0x50434F5F4C490010)"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "i32_timestamps_jitter_16384__auto_lvl8",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 11917,
+      "golden_compressed_sha256": "8d426f596dc451b1aae30b6c2bf789cb75d4700997703a1f2e9469cd962db8bd",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 5.499371,
+      "bits_per_value": 5.818848,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":10},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i64_telemetry_counters_16384__auto_lvl8",
+      "input_id": "i64_telemetry_counters_16384",
+      "dtype": "i64",
+      "count": 16384,
+      "raw_bytes": 131072,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i64_telemetry_counters_16384__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 15341,
+      "golden_compressed_sha256": "ed6244e87a10c57bab2c6cb2da52fbece45bd6cc93abf6ae6ea4a3fdb64a7c65",
+      "golden_decompressed_file": "golden/i64_telemetry_counters_16384__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 131072,
+      "golden_decompressed_sha256": "ae0ecd0fe1067d181385f14e926eaf597c9ad8bdf4dfe67f85e29904897451df",
+      "compression_ratio": 8.543902,
+      "bits_per_value": 7.490723,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":9,"n_bins":6},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_sensor_sine_noise_16384__auto_lvl8",
+      "input_id": "f32_sensor_sine_noise_16384",
+      "dtype": "f32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_sensor_sine_noise_16384__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 39262,
+      "golden_compressed_sha256": "bc190ecf11069a54b0e0b6226dfdc34854c4a0069615d7da1ce737e602e962cf",
+      "golden_decompressed_file": "golden/f32_sensor_sine_noise_16384__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "fed100652f4ea54b18b3ba7894f81cb824d6d6afce9ac7a8796306a880221918",
+      "compression_ratio": 1.669197,
+      "bits_per_value": 19.170898,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 3, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":14},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f64_scientific_timeseries_16384__auto_lvl8",
+      "input_id": "f64_scientific_timeseries_16384",
+      "dtype": "f64",
+      "count": 16384,
+      "raw_bytes": 131072,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f64_scientific_timeseries_16384__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 71920,
+      "golden_compressed_sha256": "9bc8b3bcc4537875cccf7a3f13d02779b5328d08eee97c1a5c60ea29e53907d1",
+      "golden_decompressed_file": "golden/f64_scientific_timeseries_16384__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 131072,
+      "golden_decompressed_sha256": "85e521d2d51428f6520ce743ed5298eb4b3e4c5082cf416ff01a7f67fc602d25",
+      "compression_ratio": 1.822469,
+      "bits_per_value": 35.117188,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 5, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":10},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_all_zeros_4096__auto_lvl8",
+      "input_id": "i32_all_zeros_4096",
+      "dtype": "i32",
+      "count": 4096,
+      "raw_bytes": 16384,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_all_zeros_4096__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 25,
+      "golden_compressed_sha256": "8629280c540dcb05bc8234183c3282d09faf531b1df85d1e83f28058ed794be0",
+      "golden_decompressed_file": "golden/i32_all_zeros_4096__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 16384,
+      "golden_decompressed_sha256": "4fe7b59af6de3b665b67788cc2f99892ab827efae3a467342b3bb4e3bc8e5bfe",
+      "compression_ratio": 655.360000,
+      "bits_per_value": 0.048828,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 4096,
+          "mode": "Classic",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":0,"n_bins":1},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f64_constant_nonzero_4096__auto_lvl8",
+      "input_id": "f64_constant_nonzero_4096",
+      "dtype": "f64",
+      "count": 4096,
+      "raw_bytes": 32768,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f64_constant_nonzero_4096__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 29,
+      "golden_compressed_sha256": "d53ce6759d216fa8b9c18c0c151d67767d47ba5eb5aa85d90e23c709c59684fb",
+      "golden_decompressed_file": "golden/f64_constant_nonzero_4096__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 32768,
+      "golden_decompressed_sha256": "1c71212d3b6234a67e0d424a179f77b56dcdc00b4f66292af5528f093d0f164d",
+      "compression_ratio": 1129.931034,
+      "bits_per_value": 0.056641,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 4096,
+          "mode": "Classic",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":0,"n_bins":1},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_extremes_4096__auto_lvl8",
+      "input_id": "i32_extremes_4096",
+      "dtype": "i32",
+      "count": 4096,
+      "raw_bytes": 16384,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_extremes_4096__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 9260,
+      "golden_compressed_sha256": "1485e52d265cc825508d38ece78b1acb54efc315b95aab573557b666c42da3fd",
+      "golden_decompressed_file": "golden/i32_extremes_4096__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 16384,
+      "golden_decompressed_sha256": "543c145c0bcd1a1422fbba9f6631211757ef0bf52835cdea2fd2c8fe5878386f",
+      "compression_ratio": 1.769330,
+      "bits_per_value": 18.085938,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 4096,
+          "mode": "IntMult(U32(512))",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":16},"secondary":{"ans_size_log":8,"n_bins":10}}
+        }
+      ]
+    },
+    {
+      "case_id": "f64_specials_4096__auto_lvl8",
+      "input_id": "f64_specials_4096",
+      "dtype": "f64",
+      "count": 4096,
+      "raw_bytes": 32768,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f64_specials_4096__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 13703,
+      "golden_compressed_sha256": "04775ded08105341ccf20238cadfd427bc25e5c6fd5cb9feb14c8e3526f2b9da",
+      "golden_decompressed_file": "golden/f64_specials_4096__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 32768,
+      "golden_decompressed_sha256": "2c50e32335d00fccfa7bc71bf270c45804372d22880dced748b7191363582c18",
+      "compression_ratio": 2.391301,
+      "bits_per_value": 26.763672,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 4096,
+          "mode": "FloatQuant(42)",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":18},"secondary":{"ans_size_log":8,"n_bins":10}}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_long_stream_65536__auto_lvl8",
+      "input_id": "f32_long_stream_65536",
+      "dtype": "f32",
+      "count": 65536,
+      "raw_bytes": 262144,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_long_stream_65536__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 151486,
+      "golden_compressed_sha256": "f94575bdddd3f632731c0dc95714adfaac5574911a010ae3e779881a95010ed6",
+      "golden_decompressed_file": "golden/f32_long_stream_65536__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 262144,
+      "golden_decompressed_sha256": "4c256e1e49a5029552ade36f39087e2382931b543d0ceb88ae563cf55c94749b",
+      "compression_ratio": 1.730483,
+      "bits_per_value": 18.491943,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 65536,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 3, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":57},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_long_stream_65536__auto_lvl8",
+      "input_id": "i32_long_stream_65536",
+      "dtype": "i32",
+      "count": 65536,
+      "raw_bytes": 262144,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_long_stream_65536__auto_lvl8.pco.bin",
+      "golden_compressed_bytes": 31963,
+      "golden_compressed_sha256": "6135d45705f3556ba7dd3aba24f845a663a8f1163a37639b0186a4b8e249960c",
+      "golden_decompressed_file": "golden/i32_long_stream_65536__auto_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 262144,
+      "golden_decompressed_sha256": "13c96ac910ac125f561522f5d56d51ffa20e0992a981aad47adffa43dc068288",
+      "compression_ratio": 8.201483,
+      "bits_per_value": 3.901733,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 65536,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 2, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":21},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_timestamps_jitter_16384__classic_noop_lvl8",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "NoOp",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__classic_noop_lvl8.pco.bin",
+      "golden_compressed_bytes": 42358,
+      "golden_compressed_sha256": "7986275895126a90cb7773ed99ba7e2df5edbe0da73bec84d36393e91c74cfd4",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__classic_noop_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 1.547193,
+      "bits_per_value": 20.682617,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":4},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_timestamps_jitter_16384__classic_delta1_lvl8",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(1)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__classic_delta1_lvl8.pco.bin",
+      "golden_compressed_bytes": 11917,
+      "golden_compressed_sha256": "8d426f596dc451b1aae30b6c2bf789cb75d4700997703a1f2e9469cd962db8bd",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__classic_delta1_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 5.499371,
+      "bits_per_value": 5.818848,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":10},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_timestamps_jitter_16384__classic_delta2_lvl0",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 0,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(2)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__classic_delta2_lvl0.pco.bin",
+      "golden_compressed_bytes": 20511,
+      "golden_compressed_sha256": "b1288252e1f011288a106e09c80efbe5f3ad96c434ca212053fe571091cc74f8",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__classic_delta2_lvl0.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 3.195164,
+      "bits_per_value": 10.015137,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 2, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":0,"n_bins":1},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_timestamps_jitter_16384__classic_delta1_lvl12",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 12,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(1)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__classic_delta1_lvl12.pco.bin",
+      "golden_compressed_bytes": 11920,
+      "golden_compressed_sha256": "ac912d2bc3d84522c0726dcc326764f45b970020887f58d6dae792c36043b98f",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__classic_delta1_lvl12.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 5.497987,
+      "bits_per_value": 5.820312,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":12,"n_bins":11},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_timestamps_jitter_16384__lookback_lvl8",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryLookback",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__lookback_lvl8.pco.bin",
+      "golden_compressed_bytes": 11925,
+      "golden_compressed_sha256": "7037e1afc9a6ab680b6493e43f4d75629be12d1dd510b53e588f249ceb2e604f",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__lookback_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 5.495681,
+      "bits_per_value": 5.822754,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Lookback { config: DeltaLookbackConfig { state_n_log: 0, window_n_log: 14 }, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":{"ans_size_log":0,"n_bins":1},"primary":{"ans_size_log":10,"n_bins":10},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_timestamps_jitter_16384__conv1_o6_lvl8",
+      "input_id": "i32_timestamps_jitter_16384",
+      "dtype": "i32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConv1(6)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_timestamps_jitter_16384__conv1_o6_lvl8.pco.bin",
+      "golden_compressed_bytes": 11229,
+      "golden_compressed_sha256": "8e08c0dc145badeb990247030b3d217fd288eb68a168ab16e300623b4a5b2644",
+      "golden_decompressed_file": "golden/i32_timestamps_jitter_16384__conv1_o6_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "f2762ceeac5c7e57bbaa3de0f7ec0963405a19b6193966034fca44c3912b7e6b",
+      "compression_ratio": 5.836317,
+      "bits_per_value": 5.482910,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Conv1(DeltaConv1Config { quantization: 29, bias: 193015515168, weights: [85904182, 81272177, 92135981, 92900674, 89708249, 94949646] })",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":11},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i64_telemetry_counters_16384__classic_delta1_lvl8",
+      "input_id": "i64_telemetry_counters_16384",
+      "dtype": "i64",
+      "count": 16384,
+      "raw_bytes": 131072,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(1)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i64_telemetry_counters_16384__classic_delta1_lvl8.pco.bin",
+      "golden_compressed_bytes": 15341,
+      "golden_compressed_sha256": "ed6244e87a10c57bab2c6cb2da52fbece45bd6cc93abf6ae6ea4a3fdb64a7c65",
+      "golden_decompressed_file": "golden/i64_telemetry_counters_16384__classic_delta1_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 131072,
+      "golden_decompressed_sha256": "ae0ecd0fe1067d181385f14e926eaf597c9ad8bdf4dfe67f85e29904897451df",
+      "compression_ratio": 8.543902,
+      "bits_per_value": 7.490723,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":9,"n_bins":6},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i64_telemetry_counters_16384__intmult_1000_lvl8",
+      "input_id": "i64_telemetry_counters_16384",
+      "dtype": "i64",
+      "count": 16384,
+      "raw_bytes": 131072,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "TryIntMult(1000)",
+        "delta_spec": "TryConsecutive(1)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i64_telemetry_counters_16384__intmult_1000_lvl8.pco.bin",
+      "golden_compressed_bytes": 21879,
+      "golden_compressed_sha256": "16c758e27a9470a1d2a9c8d79c6b3dba1ac24f11617fb814973f6fb920a02851",
+      "golden_decompressed_file": "golden/i64_telemetry_counters_16384__intmult_1000_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 131072,
+      "golden_decompressed_sha256": "ae0ecd0fe1067d181385f14e926eaf597c9ad8bdf4dfe67f85e29904897451df",
+      "compression_ratio": 5.990767,
+      "bits_per_value": 10.683105,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "IntMult(U64(1000))",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":4},"secondary":{"ans_size_log":0,"n_bins":1}}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_sensor_sine_noise_16384__classic_noop_lvl8",
+      "input_id": "f32_sensor_sine_noise_16384",
+      "dtype": "f32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "NoOp",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_sensor_sine_noise_16384__classic_noop_lvl8.pco.bin",
+      "golden_compressed_bytes": 48607,
+      "golden_compressed_sha256": "543a85215ead20a75d4d3dfde93e94a93ea0816a7acc0bb521e056b9c545100d",
+      "golden_decompressed_file": "golden/f32_sensor_sine_noise_16384__classic_noop_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "fed100652f4ea54b18b3ba7894f81cb824d6d6afce9ac7a8796306a880221918",
+      "compression_ratio": 1.348283,
+      "bits_per_value": 23.733887,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":4},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_sensor_sine_noise_16384__classic_delta1_lvl8",
+      "input_id": "f32_sensor_sine_noise_16384",
+      "dtype": "f32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(1)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_sensor_sine_noise_16384__classic_delta1_lvl8.pco.bin",
+      "golden_compressed_bytes": 42750,
+      "golden_compressed_sha256": "6d4969f9da5f3722d09fd876cadf0d7a8d3ace98ca8f08fe2af8b96753568a0d",
+      "golden_decompressed_file": "golden/f32_sensor_sine_noise_16384__classic_delta1_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "fed100652f4ea54b18b3ba7894f81cb824d6d6afce9ac7a8796306a880221918",
+      "compression_ratio": 1.533006,
+      "bits_per_value": 20.874023,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":8},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_sensor_sine_noise_16384__floatquant_8_lvl8",
+      "input_id": "f32_sensor_sine_noise_16384",
+      "dtype": "f32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "TryFloatQuant(8)",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_sensor_sine_noise_16384__floatquant_8_lvl8.pco.bin",
+      "golden_compressed_bytes": 39271,
+      "golden_compressed_sha256": "765b6bb4ddfb3fdd8758bfc5d917b7aa4ca018a70c9e6be320316965f6b12752",
+      "golden_decompressed_file": "golden/f32_sensor_sine_noise_16384__floatquant_8_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "fed100652f4ea54b18b3ba7894f81cb824d6d6afce9ac7a8796306a880221918",
+      "compression_ratio": 1.668814,
+      "bits_per_value": 19.175293,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "FloatQuant(8)",
+          "delta_encoding": "Consecutive { order: 3, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":13},"secondary":{"ans_size_log":0,"n_bins":1}}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_sensor_sine_noise_16384__conv1_o6_lvl8",
+      "input_id": "f32_sensor_sine_noise_16384",
+      "dtype": "f32",
+      "count": 16384,
+      "raw_bytes": 65536,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConv1(6)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_sensor_sine_noise_16384__conv1_o6_lvl8.pco.bin",
+      "golden_compressed_bytes": 38428,
+      "golden_compressed_sha256": "f699f0f1ac9d22a2127c0c98d19e379b423ef23b52b034973f6ea09b0d4d32ba",
+      "golden_decompressed_file": "golden/f32_sensor_sine_noise_16384__conv1_o6_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 65536,
+      "golden_decompressed_sha256": "fed100652f4ea54b18b3ba7894f81cb824d6d6afce9ac7a8796306a880221918",
+      "compression_ratio": 1.705423,
+      "bits_per_value": 18.763672,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Conv1(DeltaConv1Config { quantization: 28, bias: 1722616814258806, weights: [10166430, 12392498, 37878727, -35989028, -356902772, 600359565] })",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":11},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f64_scientific_timeseries_16384__classic_delta2_lvl8",
+      "input_id": "f64_scientific_timeseries_16384",
+      "dtype": "f64",
+      "count": 16384,
+      "raw_bytes": 131072,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(2)",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f64_scientific_timeseries_16384__classic_delta2_lvl8.pco.bin",
+      "golden_compressed_bytes": 82287,
+      "golden_compressed_sha256": "a5d629839881987332000d01a52f75fc829a31018ccebb3d45448ad38f3c488b",
+      "golden_decompressed_file": "golden/f64_scientific_timeseries_16384__classic_delta2_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 131072,
+      "golden_decompressed_sha256": "85e521d2d51428f6520ce743ed5298eb4b3e4c5082cf416ff01a7f67fc602d25",
+      "compression_ratio": 1.592864,
+      "bits_per_value": 40.179199,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 2, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":11},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f64_scientific_timeseries_16384__floatmult_0p01_lvl8",
+      "input_id": "f64_scientific_timeseries_16384",
+      "dtype": "f64",
+      "count": 16384,
+      "raw_bytes": 131072,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "TryFloatMult(0.01)",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f64_scientific_timeseries_16384__floatmult_0p01_lvl8.pco.bin",
+      "golden_compressed_bytes": 84616,
+      "golden_compressed_sha256": "bd99ef96b49502e4bfbaa0db67b1daad715824c8984ca240539f18b958e7d055",
+      "golden_decompressed_file": "golden/f64_scientific_timeseries_16384__floatmult_0p01_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 131072,
+      "golden_decompressed_sha256": "85e521d2d51428f6520ce743ed5298eb4b3e4c5082cf416ff01a7f67fc602d25",
+      "compression_ratio": 1.549021,
+      "bits_per_value": 41.316406,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "FloatMult(U64(13800290266158863483))",
+          "delta_encoding": "Consecutive { order: 2, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":5},"secondary":{"ans_size_log":5,"n_bins":3}}
+        }
+      ]
+    },
+    {
+      "case_id": "f64_specials_4096__classic_noop_lvl8",
+      "input_id": "f64_specials_4096",
+      "dtype": "f64",
+      "count": 4096,
+      "raw_bytes": 32768,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "NoOp",
+        "paging_spec": "EqualPagesUpTo(262144)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f64_specials_4096__classic_noop_lvl8.pco.bin",
+      "golden_compressed_bytes": 16215,
+      "golden_compressed_sha256": "02c19128f5ae2f9d6c958543b8ee69de8b50aabecfb39e7ff05fcd41c7f49457",
+      "golden_decompressed_file": "golden/f64_specials_4096__classic_noop_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 32768,
+      "golden_decompressed_sha256": "2c50e32335d00fccfa7bc71bf270c45804372d22880dced748b7191363582c18",
+      "compression_ratio": 2.020845,
+      "bits_per_value": 31.669922,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 4096,
+          "mode": "Classic",
+          "delta_encoding": "NoOp",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":21},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "f32_long_stream_65536__paged_16384_lvl8",
+      "input_id": "f32_long_stream_65536",
+      "dtype": "f32",
+      "count": 65536,
+      "raw_bytes": 262144,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Auto",
+        "delta_spec": "Auto",
+        "paging_spec": "EqualPagesUpTo(16384)",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/f32_long_stream_65536__paged_16384_lvl8.pco.bin",
+      "golden_compressed_bytes": 92538,
+      "golden_compressed_sha256": "ffb84cc99f5efc8d47d91ae09621ce12301ba6e85bca28eb3603b7f49618018b",
+      "golden_decompressed_file": "golden/f32_long_stream_65536__paged_16384_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 262144,
+      "golden_decompressed_sha256": "4c256e1e49a5029552ade36f39087e2382931b543d0ceb88ae563cf55c94749b",
+      "compression_ratio": 2.832825,
+      "bits_per_value": 11.296143,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 3, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":9},"secondary":null}
+        },
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":10},"secondary":null}
+        },
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 2, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":8,"n_bins":30},"secondary":null}
+        },
+        {
+          "n": 16384,
+          "mode": "Classic",
+          "delta_encoding": "Lookback { config: DeltaLookbackConfig { state_n_log: 0, window_n_log: 14 }, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":{"ans_size_log":10,"n_bins":12},"primary":{"ans_size_log":10,"n_bins":6},"secondary":null}
+        }
+      ]
+    },
+    {
+      "case_id": "i32_long_stream_65536__paged_exact_4chunks_lvl8",
+      "input_id": "i32_long_stream_65536",
+      "dtype": "i32",
+      "count": 65536,
+      "raw_bytes": 262144,
+      "config": {
+        "compression_level": 8,
+        "mode_spec": "Classic",
+        "delta_spec": "TryConsecutive(1)",
+        "paging_spec": "Exact([10000, 20000, 15536, 20000])",
+        "enable_8_bit": false
+      },
+      "golden_compressed_file": "golden/i32_long_stream_65536__paged_exact_4chunks_lvl8.pco.bin",
+      "golden_compressed_bytes": 24306,
+      "golden_compressed_sha256": "55e9d92d08de1c3c57b8fc6f7fad94f6990bf0fd92717dafe2faaefbb6a3bd09",
+      "golden_decompressed_file": "golden/i32_long_stream_65536__paged_exact_4chunks_lvl8.decompressed.bin",
+      "golden_decompressed_bytes": 262144,
+      "golden_decompressed_sha256": "13c96ac910ac125f561522f5d56d51ffa20e0992a981aad47adffa43dc068288",
+      "compression_ratio": 10.785156,
+      "bits_per_value": 2.967041,
+      "exact_bit_roundtrip_simple": true,
+      "exact_bit_roundtrip_into": true,
+      "chunks": [
+        {
+          "n": 10000,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":5},"secondary":null}
+        },
+        {
+          "n": 20000,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":6},"secondary":null}
+        },
+        {
+          "n": 15536,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":7},"secondary":null}
+        },
+        {
+          "n": 20000,
+          "mode": "Classic",
+          "delta_encoding": "Consecutive { order: 1, secondary_uses_delta: false }",
+          "per_latent_var": {"delta":null,"primary":{"ans_size_log":10,"n_bins":10},"secondary":null}
+        }
+      ]
+    }
+  ]
+}

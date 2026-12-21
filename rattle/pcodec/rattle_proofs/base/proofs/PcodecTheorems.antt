@@ -1,0 +1,40 @@
+-- Mechanized Algebraic Theorems for `pcodec` (Regime A exact modular & autocovariance identities).
+
+from reals.Rational.Rat use ℚ, 𝟘, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+from RattleFloats.Solve.Rat use alike, atom, ring
+from std.Path use ◌≡◌
+
+-- 1. First-order consecutive delta round-trip: m + (x - m) == x
+pub delta1-roundtrip : (m x : ℚ) → m +ℚ (x -ℚ m) ≡ x
+delta1-roundtrip m x = ring (reify atom) unfold alike in tt
+
+-- 2. Two-step consecutive delta telescoping sum
+pub delta1-telescope2 : (m x0 x1 : ℚ) → (m +ℚ (x0 -ℚ m)) +ℚ (x1 -ℚ x0) ≡ x1
+delta1-telescope2 m x0 x1 = ring (reify atom) unfold alike in tt
+
+-- 3. Second-order consecutive delta round-trip
+pub delta2-roundtrip : (x0 x1 x2 : ℚ) →
+    (x1 +ℚ ((x1 -ℚ x0) +ℚ ((x2 -ℚ x1) -ℚ (x1 -ℚ x0)))) ≡ x2
+delta2-roundtrip x0 x1 x2 = ring (reify atom) unfold alike in tt
+
+-- 4. Center-shift involution: (x + c) - c == x
+pub center-involution : (x c : ℚ) → (x +ℚ c) -ℚ c ≡ x
+center-involution x c = ring (reify atom) unfold alike in tt
+
+-- 5. Autocovariance 4-way dot product associativity
+pub autocov-4way-assoc : (d0 d1 d2 d3 : ℚ) →
+    ((d0 +ℚ d1) +ℚ (d2 +ℚ d3)) ≡ (((d0 +ℚ d1) +ℚ d2) +ℚ d3)
+autocov-4way-assoc d0 d1 d2 d3 = ring (reify atom) unfold alike in tt
+
+-- 6. Rolling autocovariance Gram update identity
+pub autocov-rolling-update : (prev out_val in_val : ℚ) →
+    ((prev +ℚ in_val) -ℚ out_val) ≡ (prev +ℚ (in_val -ℚ out_val))
+autocov-rolling-update prev out_val in_val = ring (reify atom) unfold alike in tt
+
+-- 7. Conv1 order-6 linear predictor residual round-trip
+pub conv1-residual-roundtrip : (y pred : ℚ) → (y -ℚ pred) +ℚ pred ≡ y
+conv1-residual-roundtrip y pred = ring (reify atom) unfold alike in tt
+
+-- 8. IntMult quotient-remainder reconstruction
+pub intmult-reconstruct : (base q r : ℚ) → (q *ℚ base +ℚ r) -ℚ (q *ℚ base) ≡ r
+intmult-reconstruct base q r = ring (reify atom) unfold alike in tt

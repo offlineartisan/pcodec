@@ -1,0 +1,104 @@
+{
+  "slug": "pcodec",
+  "rounds": 15,
+  "seed": 20261221,
+  "cpu": 0,
+  "summary": {
+    "i32_timestamps_jitter_16384__conv1_o6_lvl8_comp": {
+      "orig_us": 249.2,
+      "rattle_opt_us": 221.1,
+      "backport_us": 223.9,
+      "rattle_speedup": 1.1270918136589778,
+      "backport_speedup": 1.1129968736042875,
+      "capture_pct": 90.03558718861206
+    },
+    "i32_timestamps_jitter_16384__conv1_o6_lvl8_dec": {
+      "orig_us": 106.2,
+      "rattle_opt_us": 69.9,
+      "backport_us": 67.1,
+      "rattle_speedup": 1.5193133047210299,
+      "backport_speedup": 1.5827123695976157,
+      "capture_pct": 107.71349862258957
+    },
+    "f32_sensor_sine_noise_16384__conv1_o6_lvl8_comp": {
+      "orig_us": 385.9,
+      "rattle_opt_us": 356.7,
+      "backport_us": 361.9,
+      "rattle_speedup": 1.0818615082702552,
+      "backport_speedup": 1.066316662061343,
+      "capture_pct": 82.19178082191783
+    },
+    "f32_sensor_sine_noise_16384__conv1_o6_lvl8_dec": {
+      "orig_us": 104.6,
+      "rattle_opt_us": 68.7,
+      "backport_us": 66.3,
+      "rattle_speedup": 1.5225618631732167,
+      "backport_speedup": 1.5776772247360482,
+      "capture_pct": 106.68523676880224
+    },
+    "f32_long_stream_65536__auto_lvl8_comp": {
+      "orig_us": 3686.3,
+      "rattle_opt_us": 3807.2,
+      "backport_us": 3338.9,
+      "rattle_speedup": 0.9682443790712335,
+      "backport_speedup": 1.1040462427745665,
+      "capture_pct": -287.34491315136574
+    },
+    "f32_long_stream_65536__auto_lvl8_dec": {
+      "orig_us": 165.7,
+      "rattle_opt_us": 176.5,
+      "backport_us": 168.3,
+      "rattle_speedup": 0.9388101983002832,
+      "backport_speedup": 0.9845513963161021,
+      "capture_pct": 24.074074074074257
+    },
+    "i32_long_stream_65536__auto_lvl8_comp": {
+      "orig_us": 2030.8,
+      "rattle_opt_us": 1790.3,
+      "backport_us": 1782.0,
+      "rattle_speedup": 1.1343350276489974,
+      "backport_speedup": 1.139618406285073,
+      "capture_pct": 103.45114345114344
+    },
+    "i32_long_stream_65536__auto_lvl8_dec": {
+      "orig_us": 151.2,
+      "rattle_opt_us": 158.5,
+      "backport_us": 152.3,
+      "rattle_speedup": 0.9539432176656151,
+      "backport_speedup": 0.9927774130006565,
+      "capture_pct": 15.068493150685219
+    },
+    "f64_scientific_timeseries_16384__auto_lvl8_comp": {
+      "orig_us": 2141.4,
+      "rattle_opt_us": 1926.7,
+      "backport_us": 2060.6,
+      "rattle_speedup": 1.1114340582342865,
+      "backport_speedup": 1.0392118800349415,
+      "capture_pct": 37.633907778295374
+    },
+    "f64_scientific_timeseries_16384__auto_lvl8_dec": {
+      "orig_us": 50.9,
+      "rattle_opt_us": 54.1,
+      "backport_us": 51.7,
+      "rattle_speedup": 0.9408502772643252,
+      "backport_speedup": 0.9845261121856865,
+      "capture_pct": 25.00000000000011
+    },
+    "i64_telemetry_counters_16384__auto_lvl8_comp": {
+      "orig_us": 403.0,
+      "rattle_opt_us": 397.6,
+      "backport_us": 397.9,
+      "rattle_speedup": 1.0135814889336014,
+      "backport_speedup": 1.0128172907765771,
+      "capture_pct": 94.44444444444527
+    },
+    "i64_telemetry_counters_16384__auto_lvl8_dec": {
+      "orig_us": 38.4,
+      "rattle_opt_us": 39.0,
+      "backport_us": 38.6,
+      "rattle_speedup": 0.9846153846153846,
+      "backport_speedup": 0.9948186528497409,
+      "capture_pct": 33.33333333333373
+    }
+  }
+}

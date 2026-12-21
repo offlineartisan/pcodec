@@ -1,0 +1,140 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! C ABI bridge for proved `pcodec` (`pco` v1.1.0) Regime A kernels.
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_toggle_center_u32_base(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_base::toggle_center_u32_base(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_toggle_center_u64_base(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_base::toggle_center_u64_base(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_encode_u32_base(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_base::delta_encode_u32_base(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_encode_u64_base(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_base::delta_encode_u64_base(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_decode_u32_base(moment: u32, buf: &mut [u32]) -> u32
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_base::delta_decode_u32_base(moment, buf) }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_decode_u64_base(moment: u64, buf: &mut [u64]) -> u64
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_base::delta_decode_u64_base(moment, buf) }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_float_to_ordered_u32_base(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_base::float_to_ordered_u32_base(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_ordered_to_float_u32_base(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_base::ordered_to_float_u32_base(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_float_to_ordered_u64_base(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_base::float_to_ordered_u64_base(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_ordered_to_float_u64_base(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_base::ordered_to_float_u64_base(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_autocov_dots_f64_base(v: &[f64], order: usize, dots: &mut [f64])
+    requires { (order ≤ 32) × (order + 1 ≤ length v.now) × (order + 1 ≤ length dots.old) }
+    ensures { length dots.new ≡ length dots.old }
+{ pcodec_base::autocov_dots_f64_base(v, order, dots); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_conv1_decode_order6_u32_base(
+    weights: &[i64], bias: i64, quantization: u32, state: &mut [u32], latents: &mut [u32],
+)
+    requires { (6 ≤ length weights.now) × (6 ≤ length state.old) × (quantization < 64) }
+    ensures { (length state.new ≡ length state.old) × (length latents.new ≡ length latents.old) }
+{ pcodec_base::conv1_decode_order6_u32_base(weights, bias, quantization, state, latents); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_toggle_center_u32_opt(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_opt::toggle_center_u32_opt(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_toggle_center_u64_opt(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_opt::toggle_center_u64_opt(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_encode_u32_opt(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_opt::delta_encode_u32_opt(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_encode_u64_opt(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_opt::delta_encode_u64_opt(buf); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_decode_u32_opt(moment: u32, buf: &mut [u32]) -> u32
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_opt::delta_decode_u32_opt(moment, buf) }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_delta_decode_u64_opt(moment: u64, buf: &mut [u64]) -> u64
+    ensures { length buf.new ≡ length buf.old }
+{ pcodec_opt::delta_decode_u64_opt(moment, buf) }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_float_to_ordered_u32_opt(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_opt::float_to_ordered_u32_opt(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_ordered_to_float_u32_opt(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_opt::ordered_to_float_u32_opt(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_float_to_ordered_u64_opt(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_opt::float_to_ordered_u64_opt(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_ordered_to_float_u64_opt(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{ pcodec_opt::ordered_to_float_u64_opt(src, dst, n); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_autocov_dots_f64_opt(v: &[f64], order: usize, dots: &mut [f64])
+    requires { (order ≤ 32) × (order + 1 ≤ length v.now) × (order + 1 ≤ length dots.old) }
+    ensures { length dots.new ≡ length dots.old }
+{ pcodec_opt::autocov_dots_f64_opt(v, order, dots); }
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pcodec_rattle_conv1_decode_order6_u32_opt(
+    weights: &[i64], bias: i64, quantization: u32, state: &mut [u32], latents: &mut [u32],
+)
+    requires { (6 ≤ length weights.now) × (6 ≤ length state.old) × (quantization < 64) }
+    ensures { (length state.new ≡ length state.old) × (length latents.new ≡ length latents.old) }
+{ pcodec_opt::conv1_decode_order6_u32_opt(weights, bias, quantization, state, latents); }

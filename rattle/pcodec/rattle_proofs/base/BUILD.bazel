@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "pcodec_base",
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "pcodec_base_test",
+    crate = ":pcodec_base",
+)

@@ -1,0 +1,21 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
+from Rattle.dsp_core.specs.Lemmas.Canon use add-canon-r
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use simd_op64
+use Rattle.pcodec_opt.crate.needs
+from Rattle.pcodec_opt.specs use lane_f64
+from RattleIeee.Arithmetic use add, mul
+from RattleIeee.Float use binary64
+from native.List use length-set
+
+pub ruleset default_tactic = (with_elements, auto, lanes, length-set, add-canon-r)
+
+pub autocov_mac_f64x4-returns {𝓁} : needs.autocov_mac_f64x4-returns-goal {𝓁}
+autocov_mac_f64x4-returns known l lt =
+    let hp = simd_op64 (mul binary64) known.args.x known.args.y known.mul-prod.result l known.mul-prod.ensures.value omega omega in
+    let hs = simd_op64 (add binary64) known.args.acc known.mul-prod.result known.add-out.result l known.add-out.ensures.value omega omega in
+    let cr = add-canon-r binary64 (lane_f64 known.args.acc l) (lane_f64 known.mul-prod.result l) in
+    grind_qf only (hp, hs, cr)

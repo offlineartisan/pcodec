@@ -1,0 +1,305 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Proved `#![total]` mechanized scalar baseline kernels for `pcodec/pcodec` (`pco` v1.1.0).
+
+use core::ops::{Add, Mul};
+
+#[inline(always)]
+fn add64(a: f64, b: f64) -> f64 { a.add(b) }
+
+#[inline(always)]
+fn mul64(a: f64, b: f64) -> f64 { a.mul(b) }
+
+#[inline(always)]
+fn u32_from_i64_wrap(x: i64) -> u32 {
+    (x & 0xFFFF_FFFF_i64) as u32
+}
+
+pub fn toggle_center_u32_base(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mut i: usize = 0;
+    while i < n {
+        buf[i] = buf[i].wrapping_add(0x8000_0000_u32);
+        i += 1;
+    }
+}
+
+pub fn toggle_center_u64_base(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mut i: usize = 0;
+    while i < n {
+        buf[i] = buf[i].wrapping_add(0x8000_0000_0000_0000_u64);
+        i += 1;
+    }
+}
+
+pub fn delta_encode_u32_base(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    if n <= 1 {
+        return;
+    }
+    let mut i: usize = n - 1;
+    while i >= 1 {
+        buf[i] = buf[i].wrapping_sub(buf[i - 1]);
+        i -= 1;
+    }
+}
+
+pub fn delta_encode_u64_base(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    if n <= 1 {
+        return;
+    }
+    let mut i: usize = n - 1;
+    while i >= 1 {
+        buf[i] = buf[i].wrapping_sub(buf[i - 1]);
+        i -= 1;
+    }
+}
+
+pub fn delta_decode_u32_base(moment: u32, buf: &mut [u32]) -> u32
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mut m = moment;
+    let mut i: usize = 0;
+    while i < n {
+        let d = buf[i];
+        buf[i] = m;
+        m = m.wrapping_add(d);
+        i += 1;
+    }
+    m
+}
+
+pub fn delta_decode_u64_base(moment: u64, buf: &mut [u64]) -> u64
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mut m = moment;
+    let mut i: usize = 0;
+    while i < n {
+        let d = buf[i];
+        buf[i] = m;
+        m = m.wrapping_add(d);
+        i += 1;
+    }
+    m
+}
+
+pub fn float_to_ordered_u32_base(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let mut i: usize = 0;
+    while i < n {
+        let bits = src[i];
+        let flip_all = 0_u32.wrapping_sub(bits >> 31);
+        dst[i] = bits ^ (flip_all | 0x8000_0000_u32);
+        i += 1;
+    }
+}
+
+pub fn ordered_to_float_u32_base(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let mut i: usize = 0;
+    while i < n {
+        let l = src[i];
+        let flip_all = !(0_u32.wrapping_sub(l >> 31));
+        dst[i] = l ^ (flip_all | 0x8000_0000_u32);
+        i += 1;
+    }
+}
+
+pub fn float_to_ordered_u64_base(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let mut i: usize = 0;
+    while i < n {
+        let bits = src[i];
+        let flip_all = 0_u64.wrapping_sub(bits >> 63);
+        dst[i] = bits ^ (flip_all | 0x8000_0000_0000_0000_u64);
+        i += 1;
+    }
+}
+
+pub fn ordered_to_float_u64_base(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let mut i: usize = 0;
+    while i < n {
+        let l = src[i];
+        let flip_all = !(0_u64.wrapping_sub(l >> 63));
+        dst[i] = l ^ (flip_all | 0x8000_0000_0000_0000_u64);
+        i += 1;
+    }
+}
+
+/// Exact 4-way unrolled autocovariance dot products (`build_initial_autocov_dots`, `0 ULP`).
+pub fn autocov_dots_f64_base(v: &[f64], order: usize, dots: &mut [f64])
+    requires {
+        (order ≤ 32)
+        × (order + 1 ≤ length v.now)
+        × (order + 1 ≤ length dots.old)
+    }
+    ensures { length dots.new ≡ length dots.old }
+{
+    let n = v.len();
+    let lim = n - order;
+
+    let mut start: usize = 0;
+    while start + 512 <= lim {
+        let mut sep: usize = 0;
+        while sep < order + 1 {
+            let mut d0: f64 = 0.0;
+            let mut d1: f64 = 0.0;
+            let mut d2: f64 = 0.0;
+            let mut d3: f64 = 0.0;
+            let mut i: usize = start;
+            while i + 4 <= start + 512 {
+                d0 = add64(d0, mul64(v[i], v[i + sep]));
+                d1 = add64(d1, mul64(v[i + 1], v[i + sep + 1]));
+                d2 = add64(d2, mul64(v[i + 2], v[i + sep + 2]));
+                d3 = add64(d3, mul64(v[i + 3], v[i + sep + 3]));
+                i += 4;
+            }
+            dots[sep] = add64(dots[sep], add64(add64(d0, d1), add64(d2, d3)));
+            sep += 1;
+        }
+        start += 512;
+    }
+
+    let mut it: usize = start;
+    while it < lim {
+        let mut st: usize = 0;
+        while st < order + 1 {
+            dots[st] = add64(dots[st], mul64(v[it], v[it + st]));
+            st += 1;
+        }
+        it += 1;
+    }
+}
+
+/// Exact order-6 Conv1 predictor decode for `u32` latents (`0 LSB`).
+pub fn conv1_decode_order6_u32_base(
+    weights: &[i64],
+    bias: i64,
+    quantization: u32,
+    state: &mut [u32],
+    latents: &mut [u32],
+)
+    requires {
+        (6 ≤ length weights.now)
+        × (6 ≤ length state.old)
+        × (quantization < 64)
+    }
+    ensures {
+        (length state.new ≡ length state.old)
+        × (length latents.new ≡ length latents.old)
+    }
+{
+    let w0 = weights[5];
+    let w1 = weights[4];
+    let w2 = weights[3];
+    let w3 = weights[2];
+    let w4 = weights[1];
+    let w5 = weights[0];
+
+    let mut s0 = state[0];
+    let mut s1 = state[1];
+    let mut s2 = state[2];
+    let mut s3 = state[3];
+    let mut s4 = state[4];
+    let mut s5 = state[5];
+
+    let q = quantization;
+    let c0 = s0 as i64;
+    let c1 = s1 as i64;
+    let c2 = s2 as i64;
+    let c3 = s3 as i64;
+    let c4 = s4 as i64;
+    let c5 = s5 as i64;
+
+    let mut ns0 = bias
+        .wrapping_add(w5.wrapping_mul(c0))
+        .wrapping_add(w4.wrapping_mul(c1))
+        .wrapping_add(w3.wrapping_mul(c2))
+        .wrapping_add(w2.wrapping_mul(c3))
+        .wrapping_add(w1.wrapping_mul(c4))
+        .wrapping_add(w0.wrapping_mul(c5));
+    let mut ns1 = bias
+        .wrapping_add(w5.wrapping_mul(c1))
+        .wrapping_add(w4.wrapping_mul(c2))
+        .wrapping_add(w3.wrapping_mul(c3))
+        .wrapping_add(w2.wrapping_mul(c4))
+        .wrapping_add(w1.wrapping_mul(c5));
+    let mut ns2 = bias
+        .wrapping_add(w5.wrapping_mul(c2))
+        .wrapping_add(w4.wrapping_mul(c3))
+        .wrapping_add(w3.wrapping_mul(c4))
+        .wrapping_add(w2.wrapping_mul(c5));
+    let mut ns3 = bias
+        .wrapping_add(w5.wrapping_mul(c3))
+        .wrapping_add(w4.wrapping_mul(c4))
+        .wrapping_add(w3.wrapping_mul(c5));
+    let mut ns4 = bias
+        .wrapping_add(w5.wrapping_mul(c4))
+        .wrapping_add(w4.wrapping_mul(c5));
+    let mut ns5 = bias.wrapping_add(w5.wrapping_mul(c5));
+
+    let n = latents.len();
+    let mut i: usize = 0;
+    while i < n {
+        let clamped = if ns0 > 0 { ns0 } else { 0 };
+        let pred = u32_from_i64_wrap(clamped >> q);
+        let y = pred.wrapping_add(latents[i]);
+        latents[i] = s0;
+        s0 = s1; s1 = s2; s2 = s3; s3 = s4; s4 = s5; s5 = y;
+
+        let yc = y as i64;
+        ns0 = ns1.wrapping_add(w0.wrapping_mul(yc));
+        ns1 = ns2.wrapping_add(w1.wrapping_mul(yc));
+        ns2 = ns3.wrapping_add(w2.wrapping_mul(yc));
+        ns3 = ns4.wrapping_add(w3.wrapping_mul(yc));
+        ns4 = ns5.wrapping_add(w4.wrapping_mul(yc));
+        ns5 = bias.wrapping_add(w5.wrapping_mul(yc));
+        i += 1;
+    }
+
+    let s_out: [u32; 6] = [s0, s1, s2, s3, s4, s5];
+    let mut k: usize = 0;
+    while k < 6 {
+        state[k] = s_out[k];
+        k += 1;
+    }
+}
+
+#[test]
+fn test_pcodec_base()
+    panics_only_if { ⊤ }
+{
+    let mut v: [u32; 4] = [10, 15, 12, 20];
+    delta_encode_u32_base(&mut v);
+    assert_eq!(v[0], 10);
+    assert_eq!(v[1], 5);
+    assert_eq!(v[2], 0xFFFF_FFFD_u32);
+    assert_eq!(v[3], 8);
+    let m = delta_decode_u32_base(10, &mut v[1..4]);
+    assert_eq!(v[1], 10);
+    assert_eq!(v[2], 15);
+    assert_eq!(v[3], 12);
+    assert_eq!(m, 20);
+}

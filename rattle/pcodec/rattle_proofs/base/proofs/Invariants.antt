@@ -1,0 +1,104 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.pcodec_base.crate.given use
+    autocov_dots_f64_base-given,
+    conv1_decode_order6_u32_base-given,
+    delta_decode_u32_base-given,
+    delta_decode_u64_base-given,
+    delta_encode_u32_base-given,
+    delta_encode_u64_base-given,
+    float_to_ordered_u32_base-given,
+    float_to_ordered_u64_base-given,
+    ordered_to_float_u32_base-given,
+    ordered_to_float_u64_base-given,
+    toggle_center_u32_base-given,
+    toggle_center_u64_base-given
+from native.List use length
+from std.Path use ◌≡◌
+
+abbrev pub toggle_center_u32_base {𝓁} : toggle_center_u32_base-given {𝓁, _}
+toggle_center_u32_base = record {
+  loop-i = λ now. (now.i ≤ length now.args.buf.old) × (length now.buf.old ≡ length now.args.buf.old);
+  loop-i-measure = λ now. length now.args.buf - now.i;
+}
+
+abbrev pub toggle_center_u64_base {𝓁} : toggle_center_u64_base-given {𝓁, _}
+toggle_center_u64_base = record {
+  loop-i = λ now. (now.i ≤ length now.args.buf.old) × (length now.buf.old ≡ length now.args.buf.old);
+  loop-i-measure = λ now. length now.args.buf - now.i;
+}
+
+abbrev pub delta_encode_u32_base {𝓁} : delta_encode_u32_base-given {𝓁, _}
+delta_encode_u32_base = record {
+  loop-i = λ now. (now.i < length now.args.buf.old) × (length now.buf.old ≡ length now.args.buf.old);
+  loop-i-measure = λ now. now.i;
+}
+
+abbrev pub delta_encode_u64_base {𝓁} : delta_encode_u64_base-given {𝓁, _}
+delta_encode_u64_base = record {
+  loop-i = λ now. (now.i < length now.args.buf.old) × (length now.buf.old ≡ length now.args.buf.old);
+  loop-i-measure = λ now. now.i;
+}
+
+abbrev pub delta_decode_u32_base {𝓁} : delta_decode_u32_base-given {𝓁, _}
+delta_decode_u32_base = record {
+  loop-i = λ now. (now.i ≤ length now.args.buf.old) × (length now.buf.old ≡ length now.args.buf.old);
+  loop-i-measure = λ now. length now.args.buf - now.i;
+}
+
+abbrev pub delta_decode_u64_base {𝓁} : delta_decode_u64_base-given {𝓁, _}
+delta_decode_u64_base = record {
+  loop-i = λ now. (now.i ≤ length now.args.buf.old) × (length now.buf.old ≡ length now.args.buf.old);
+  loop-i-measure = λ now. length now.args.buf - now.i;
+}
+
+abbrev pub float_to_ordered_u32_base {𝓁} : float_to_ordered_u32_base-given {𝓁, _}
+float_to_ordered_u32_base = record {
+  loop-i = λ now. (now.i ≤ now.args.n) × (length now.dst.old ≡ length now.args.dst.old);
+  loop-i-measure = λ now. now.args.n - now.i;
+}
+
+abbrev pub ordered_to_float_u32_base {𝓁} : ordered_to_float_u32_base-given {𝓁, _}
+ordered_to_float_u32_base = record {
+  loop-i = λ now. (now.i ≤ now.args.n) × (length now.dst.old ≡ length now.args.dst.old);
+  loop-i-measure = λ now. now.args.n - now.i;
+}
+
+abbrev pub float_to_ordered_u64_base {𝓁} : float_to_ordered_u64_base-given {𝓁, _}
+float_to_ordered_u64_base = record {
+  loop-i = λ now. (now.i ≤ now.args.n) × (length now.dst.old ≡ length now.args.dst.old);
+  loop-i-measure = λ now. now.args.n - now.i;
+}
+
+abbrev pub ordered_to_float_u64_base {𝓁} : ordered_to_float_u64_base-given {𝓁, _}
+ordered_to_float_u64_base = record {
+  loop-i = λ now. (now.i ≤ now.args.n) × (length now.dst.old ≡ length now.args.dst.old);
+  loop-i-measure = λ now. now.args.n - now.i;
+}
+
+abbrev pub autocov_dots_f64_base {𝓁} : autocov_dots_f64_base-given {𝓁, _}
+autocov_dots_f64_base = record {
+  loop-start = λ now. (now.start ≤ now.lim) × (length now.dots.old ≡ length now.args.dots.old);
+  loop-start-measure = λ now. now.lim - now.start;
+  loop-sep = λ now. (now.sep ≤ now.args.order + 1) × (length now.dots.old ≡ length now.args.dots.old);
+  loop-sep-measure = λ now. now.args.order + 1 - now.sep;
+  loop-i = λ now. (now.i ≤ now.start + 512) × (length now.dots.old ≡ length now.args.dots.old);
+  loop-i-measure = λ now. now.start + 512 - now.i;
+  loop-it = λ now. (now.it ≤ now.lim) × (length now.dots.old ≡ length now.args.dots.old);
+  loop-it-measure = λ now. now.lim - now.it;
+  loop-st = λ now. (now.st ≤ now.args.order + 1) × (length now.dots.old ≡ length now.args.dots.old);
+  loop-st-measure = λ now. now.args.order + 1 - now.st;
+}
+
+abbrev pub conv1_decode_order6_u32_base {𝓁} : conv1_decode_order6_u32_base-given {𝓁, _}
+conv1_decode_order6_u32_base = record {
+  loop-i = λ now.
+    (now.i ≤ length now.args.latents.old)
+    × (length now.latents.old ≡ length now.args.latents.old)
+    × (length now.state.old ≡ length now.args.state.old);
+  loop-i-measure = λ now. length now.args.latents - now.i;
+  loop-k = λ now. (now.k ≤ 6) × (length now.state.old ≡ length now.args.state.old);
+  loop-k-measure = λ now. 6 - now.k;
+}

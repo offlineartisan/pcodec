@@ -1,0 +1,432 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! Roofline-optimized proved AVX2 SIMD kernels for `pcodec/pcodec` (`pco` v1.1.0).
+
+use core::ops::{Add, Mul};
+use core::simd::prelude::*;
+
+#[inline(always)]
+fn add64(a: f64, b: f64) -> f64 { a.add(b) }
+
+#[inline(always)]
+fn mul64(a: f64, b: f64) -> f64 { a.mul(b) }
+
+#[inline(always)]
+fn u32_from_i64_wrap(x: i64) -> u32 {
+    (x & 0xFFFF_FFFF_i64) as u32
+}
+
+/// Proved lane-exact 4-wide `f64x4` autocovariance multiply-accumulate (`0 ULP`).
+#[inline(always)]
+pub fn autocov_mac_f64x4(acc: f64x4, x: f64x4, y: f64x4) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ specs.mac_f64 (specs.lane_f64 acc l) (specs.lane_f64 x l) (specs.lane_f64 y l)
+    }
+{
+    let prod = x * y;
+    let out = acc + prod;
+    out
+}
+
+pub fn toggle_center_u32_opt(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mid = u32x8::splat(0x8000_0000_u32);
+    let mut i: usize = 0;
+    while i + 8 <= n {
+        let v = unsafe { u32x8::from_slice_unchecked(buf.split_at(i).1) };
+        let r = v ^ mid;
+        unsafe { r.copy_to_slice_unchecked(buf.split_at_mut(i).1) };
+        i += 8;
+    }
+    let mut it: usize = i;
+    while it < n {
+        buf[it] = buf[it] ^ 0x8000_0000_u32;
+        it += 1;
+    }
+}
+
+pub fn toggle_center_u64_opt(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mid = u64x4::splat(0x8000_0000_0000_0000_u64);
+    let mut i: usize = 0;
+    while i + 4 <= n {
+        let v = unsafe { u64x4::from_slice_unchecked(buf.split_at(i).1) };
+        let r = v ^ mid;
+        unsafe { r.copy_to_slice_unchecked(buf.split_at_mut(i).1) };
+        i += 4;
+    }
+    let mut it: usize = i;
+    while it < n {
+        buf[it] = buf[it] ^ 0x8000_0000_0000_0000_u64;
+        it += 1;
+    }
+}
+
+/// 8-wide `u32x8` AVX2 backward first-order consecutive delta encoder (`0 LSB`).
+pub fn delta_encode_u32_opt(buf: &mut [u32])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    if n <= 1 {
+        return;
+    }
+    let mut i: usize = n;
+    while i >= 9 {
+        let base = i - 8;
+        let cur = unsafe { u32x8::from_slice_unchecked(buf.split_at(base).1) };
+        let prev = unsafe { u32x8::from_slice_unchecked(buf.split_at(base - 1).1) };
+        let diff = cur - prev;
+        unsafe { diff.copy_to_slice_unchecked(buf.split_at_mut(base).1) };
+        i = base;
+    }
+    let mut it: usize = i - 1;
+    while it >= 1 {
+        buf[it] = buf[it].wrapping_sub(buf[it - 1]);
+        it -= 1;
+    }
+}
+
+/// 4-wide `u64x4` AVX2 backward first-order consecutive delta encoder (`0 LSB`).
+pub fn delta_encode_u64_opt(buf: &mut [u64])
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    if n <= 1 {
+        return;
+    }
+    let mut i: usize = n;
+    while i >= 5 {
+        let base = i - 4;
+        let cur = unsafe { u64x4::from_slice_unchecked(buf.split_at(base).1) };
+        let prev = unsafe { u64x4::from_slice_unchecked(buf.split_at(base - 1).1) };
+        let diff = cur - prev;
+        unsafe { diff.copy_to_slice_unchecked(buf.split_at_mut(base).1) };
+        i = base;
+    }
+    let mut it: usize = i - 1;
+    while it >= 1 {
+        buf[it] = buf[it].wrapping_sub(buf[it - 1]);
+        it -= 1;
+    }
+}
+
+/// 4-unrolled register-resident first-order consecutive delta decoder (`0 LSB`).
+pub fn delta_decode_u32_opt(moment: u32, buf: &mut [u32]) -> u32
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mut m = moment;
+    let mut i: usize = 0;
+    while i + 4 <= n {
+        let d0 = buf[i];
+        let d1 = buf[i + 1];
+        let d2 = buf[i + 2];
+        let d3 = buf[i + 3];
+        let m1 = m.wrapping_add(d0);
+        let m2 = m1.wrapping_add(d1);
+        let m3 = m2.wrapping_add(d2);
+        let m4 = m3.wrapping_add(d3);
+        let out = u32x4::from_array([m, m1, m2, m3]);
+        unsafe { out.copy_to_slice_unchecked(buf.split_at_mut(i).1) };
+        m = m4;
+        i += 4;
+    }
+    let mut it: usize = i;
+    while it < n {
+        let d = buf[it];
+        buf[it] = m;
+        m = m.wrapping_add(d);
+        it += 1;
+    }
+    m
+}
+
+pub fn delta_decode_u64_opt(moment: u64, buf: &mut [u64]) -> u64
+    ensures { length buf.new ≡ length buf.old }
+{
+    let n = buf.len();
+    let mut m = moment;
+    let mut i: usize = 0;
+    while i + 4 <= n {
+        let d0 = buf[i];
+        let d1 = buf[i + 1];
+        let d2 = buf[i + 2];
+        let d3 = buf[i + 3];
+        let m1 = m.wrapping_add(d0);
+        let m2 = m1.wrapping_add(d1);
+        let m3 = m2.wrapping_add(d2);
+        let m4 = m3.wrapping_add(d3);
+        let out = u64x4::from_array([m, m1, m2, m3]);
+        unsafe { out.copy_to_slice_unchecked(buf.split_at_mut(i).1) };
+        m = m4;
+        i += 4;
+    }
+    let mut it: usize = i;
+    while it < n {
+        let d = buf[it];
+        buf[it] = m;
+        m = m.wrapping_add(d);
+        it += 1;
+    }
+    m
+}
+
+/// 8-wide `u32x8` AVX2 bijective IEEE-754 `f32` bits -> ordered latent (`0 LSB`).
+pub fn float_to_ordered_u32_opt(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let z = u32x8::splat(0);
+    let sh = u32x8::splat(31);
+    let sign = u32x8::splat(0x8000_0000_u32);
+    let mut i: usize = 0;
+    while i + 8 <= n {
+        let bits = unsafe { u32x8::from_slice_unchecked(src.split_at(i).1) };
+        let flip_all = z - (bits >> sh);
+        let res = bits ^ (flip_all | sign);
+        unsafe { res.copy_to_slice_unchecked(dst.split_at_mut(i).1) };
+        i += 8;
+    }
+    let mut it: usize = i;
+    while it < n {
+        let bits = src[it];
+        let flip_all = 0_u32.wrapping_sub(bits >> 31);
+        dst[it] = bits ^ (flip_all | 0x8000_0000_u32);
+        it += 1;
+    }
+}
+
+/// 8-wide `u32x8` AVX2 bijective ordered latent -> IEEE-754 `f32` bits (`0 LSB`).
+pub fn ordered_to_float_u32_opt(src: &[u32], dst: &mut [u32], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let z = u32x8::splat(0);
+    let all1 = u32x8::splat(0xFFFF_FFFF_u32);
+    let sh = u32x8::splat(31);
+    let sign = u32x8::splat(0x8000_0000_u32);
+    let mut i: usize = 0;
+    while i + 8 <= n {
+        let l = unsafe { u32x8::from_slice_unchecked(src.split_at(i).1) };
+        let flip_all = (z - (l >> sh)) ^ all1;
+        let res = l ^ (flip_all | sign);
+        unsafe { res.copy_to_slice_unchecked(dst.split_at_mut(i).1) };
+        i += 8;
+    }
+    let mut it: usize = i;
+    while it < n {
+        let l = src[it];
+        let flip_all = !(0_u32.wrapping_sub(l >> 31));
+        dst[it] = l ^ (flip_all | 0x8000_0000_u32);
+        it += 1;
+    }
+}
+
+/// 4-wide `u64x4` AVX2 bijective IEEE-754 `f64` bits -> ordered latent (`0 LSB`).
+pub fn float_to_ordered_u64_opt(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let z = u64x4::splat(0);
+    let sh = u64x4::splat(63);
+    let sign = u64x4::splat(0x8000_0000_0000_0000_u64);
+    let mut i: usize = 0;
+    while i + 4 <= n {
+        let bits = unsafe { u64x4::from_slice_unchecked(src.split_at(i).1) };
+        let flip_all = z - (bits >> sh);
+        let res = bits ^ (flip_all | sign);
+        unsafe { res.copy_to_slice_unchecked(dst.split_at_mut(i).1) };
+        i += 4;
+    }
+    let mut it: usize = i;
+    while it < n {
+        let bits = src[it];
+        let flip_all = 0_u64.wrapping_sub(bits >> 63);
+        dst[it] = bits ^ (flip_all | 0x8000_0000_0000_0000_u64);
+        it += 1;
+    }
+}
+
+/// 4-wide `u64x4` AVX2 bijective ordered latent -> IEEE-754 `f64` bits (`0 LSB`).
+pub fn ordered_to_float_u64_opt(src: &[u64], dst: &mut [u64], n: usize)
+    requires { (n ≤ length src.now) × (n ≤ length dst.old) }
+    ensures { length dst.new ≡ length dst.old }
+{
+    let z = u64x4::splat(0);
+    let all1 = u64x4::splat(0xFFFF_FFFF_FFFF_FFFF_u64);
+    let sh = u64x4::splat(63);
+    let sign = u64x4::splat(0x8000_0000_0000_0000_u64);
+    let mut i: usize = 0;
+    while i + 4 <= n {
+        let l = unsafe { u64x4::from_slice_unchecked(src.split_at(i).1) };
+        let flip_all = (z - (l >> sh)) ^ all1;
+        let res = l ^ (flip_all | sign);
+        unsafe { res.copy_to_slice_unchecked(dst.split_at_mut(i).1) };
+        i += 4;
+    }
+    let mut it: usize = i;
+    while it < n {
+        let l = src[it];
+        let flip_all = !(0_u64.wrapping_sub(l >> 63));
+        dst[it] = l ^ (flip_all | 0x8000_0000_0000_0000_u64);
+        it += 1;
+    }
+}
+
+/// 4-wide `f64x4` AVX2 exact autocovariance dot products (`0 ULP`).
+pub fn autocov_dots_f64_opt(v: &[f64], order: usize, dots: &mut [f64])
+    requires {
+        (order ≤ 32)
+        × (order + 1 ≤ length v.now)
+        × (order + 1 ≤ length dots.old)
+    }
+    ensures { length dots.new ≡ length dots.old }
+{
+    let n = v.len();
+    let lim = n - order;
+
+    let mut start: usize = 0;
+    while start + 512 <= lim {
+        let mut sep: usize = 0;
+        while sep < order + 1 {
+            let mut acc = f64x4::splat(0.0);
+            let mut i: usize = start;
+            while i + 4 <= start + 512 {
+                let x = unsafe { f64x4::from_slice_unchecked(v.split_at(i).1) };
+                let y = unsafe { f64x4::from_slice_unchecked(v.split_at(i + sep).1) };
+                acc = autocov_mac_f64x4(acc, x, y);
+                i += 4;
+            }
+            let a = acc.to_array();
+            dots[sep] = add64(dots[sep], add64(add64(a[0], a[1]), add64(a[2], a[3])));
+            sep += 1;
+        }
+        start += 512;
+    }
+
+    let mut it: usize = start;
+    while it < lim {
+        let mut st: usize = 0;
+        while st < order + 1 {
+            dots[st] = add64(dots[st], mul64(v[it], v[it + st]));
+            st += 1;
+        }
+        it += 1;
+    }
+}
+
+/// Register-resident order-6 Conv1 predictor decode for `u32` latents (`0 LSB`).
+pub fn conv1_decode_order6_u32_opt(
+    weights: &[i64],
+    bias: i64,
+    quantization: u32,
+    state: &mut [u32],
+    latents: &mut [u32],
+)
+    requires {
+        (6 ≤ length weights.now)
+        × (6 ≤ length state.old)
+        × (quantization < 64)
+    }
+    ensures {
+        (length state.new ≡ length state.old)
+        × (length latents.new ≡ length latents.old)
+    }
+{
+    let w0 = weights[5];
+    let w1 = weights[4];
+    let w2 = weights[3];
+    let w3 = weights[2];
+    let w4 = weights[1];
+    let w5 = weights[0];
+
+    let mut s0 = state[0];
+    let mut s1 = state[1];
+    let mut s2 = state[2];
+    let mut s3 = state[3];
+    let mut s4 = state[4];
+    let mut s5 = state[5];
+
+    let q = quantization;
+    let c0 = s0 as i64;
+    let c1 = s1 as i64;
+    let c2 = s2 as i64;
+    let c3 = s3 as i64;
+    let c4 = s4 as i64;
+    let c5 = s5 as i64;
+
+    let mut ns0 = bias
+        .wrapping_add(w5.wrapping_mul(c0))
+        .wrapping_add(w4.wrapping_mul(c1))
+        .wrapping_add(w3.wrapping_mul(c2))
+        .wrapping_add(w2.wrapping_mul(c3))
+        .wrapping_add(w1.wrapping_mul(c4))
+        .wrapping_add(w0.wrapping_mul(c5));
+    let mut ns1 = bias
+        .wrapping_add(w5.wrapping_mul(c1))
+        .wrapping_add(w4.wrapping_mul(c2))
+        .wrapping_add(w3.wrapping_mul(c3))
+        .wrapping_add(w2.wrapping_mul(c4))
+        .wrapping_add(w1.wrapping_mul(c5));
+    let mut ns2 = bias
+        .wrapping_add(w5.wrapping_mul(c2))
+        .wrapping_add(w4.wrapping_mul(c3))
+        .wrapping_add(w3.wrapping_mul(c4))
+        .wrapping_add(w2.wrapping_mul(c5));
+    let mut ns3 = bias
+        .wrapping_add(w5.wrapping_mul(c3))
+        .wrapping_add(w4.wrapping_mul(c4))
+        .wrapping_add(w3.wrapping_mul(c5));
+    let mut ns4 = bias
+        .wrapping_add(w5.wrapping_mul(c4))
+        .wrapping_add(w4.wrapping_mul(c5));
+    let mut ns5 = bias.wrapping_add(w5.wrapping_mul(c5));
+
+    let n = latents.len();
+    let mut i: usize = 0;
+    while i < n {
+        let clamped = if ns0 > 0 { ns0 } else { 0 };
+        let pred = u32_from_i64_wrap(clamped >> q);
+        let y = pred.wrapping_add(latents[i]);
+        latents[i] = s0;
+        s0 = s1; s1 = s2; s2 = s3; s3 = s4; s4 = s5; s5 = y;
+
+        let yc = y as i64;
+        ns0 = ns1.wrapping_add(w0.wrapping_mul(yc));
+        ns1 = ns2.wrapping_add(w1.wrapping_mul(yc));
+        ns2 = ns3.wrapping_add(w2.wrapping_mul(yc));
+        ns3 = ns4.wrapping_add(w3.wrapping_mul(yc));
+        ns4 = ns5.wrapping_add(w4.wrapping_mul(yc));
+        ns5 = bias.wrapping_add(w5.wrapping_mul(yc));
+        i += 1;
+    }
+
+    let s_out: [u32; 6] = [s0, s1, s2, s3, s4, s5];
+    let mut k: usize = 0;
+    while k < 6 {
+        state[k] = s_out[k];
+        k += 1;
+    }
+}
+
+#[test]
+fn test_pcodec_opt()
+    panics_only_if { ⊤ }
+{
+    let mut v: [u32; 16] = [1, 3, 6, 10, 15, 21, 28, 36, 45, 55, 66, 78, 91, 105, 120, 136];
+    delta_encode_u32_opt(&mut v);
+    assert_eq!(v[0], 1);
+    assert_eq!(v[1], 2);
+    assert_eq!(v[15], 16);
+    let m = delta_decode_u32_opt(1, &mut v[1..16]);
+    assert_eq!(v[1], 1);
+    assert_eq!(v[15], 120);
+    assert_eq!(m, 136);
+}
